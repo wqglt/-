@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "智安说隐患随手拍",
+  "usingComponents": {
+    "cloud-tip-modal": "/components/cloudTipModal/index"
+  }
+}

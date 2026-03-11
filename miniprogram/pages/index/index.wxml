@@ -1,0 +1,101 @@
+<!-- 智安说 V1.0 - 智能兼容版界面 -->
+<view style="padding: 20rpx; background: #f4f5f7; min-height: 100vh; padding-bottom: 160rpx; box-sizing: border-box; font-family: sans-serif;">
+
+<!-- 顶部切换 Tab -->
+<view style="display: flex; background: #fff; border-radius: 16rpx; margin-bottom: 24rpx; overflow: hidden; box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.03);">
+  <view bindtap="switchTab" data-tab="report" style="flex: 1; text-align: center; padding: 26rpx 0; font-size: 32rpx; font-weight: bold; background: {{activeTab !== 'history' ? '#2F80ED' : '#fff'}}; color: {{activeTab !== 'history' ? '#fff' : '#666'}};">📸 拍隐患</view>
+  <view bindtap="switchTab" data-tab="history" style="flex: 1; text-align: center; padding: 26rpx 0; font-size: 32rpx; font-weight: bold; background: {{activeTab === 'history' ? '#2F80ED' : '#fff'}}; color: {{activeTab === 'history' ? '#fff' : '#666'}};">📒 我的台账</view>
+</view>
+
+<!-- ================= 模块 1：拍隐患 ================= -->
+<view wx:if="{{activeTab !== 'history'}}">
+  <!-- 照片上传 -->
+  <view style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 24rpx;">
+    <view style="font-weight: bold; margin-bottom: 24rpx; font-size: 32rpx;">现场照片 <text style="color: #ff4d4f;">*</text></view>
+    <view style="display: flex; gap: 20rpx; flex-wrap: wrap;">
+      <view wx:for="{{imageList}}" wx:key="*this" style="width: 150rpx; height: 150rpx; position: relative;">
+        <image src="{{item}}" style="width: 100%; height: 100%; border-radius: 12rpx;" mode="aspectFill"></image>
+        <view bindtap="removeImage" data-index="{{index}}" style="position: absolute; top: 0; right: 0; background: rgba(0,0,0,0.6); color: #fff; width: 40rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-radius: 0 12rpx 0 12rpx;">×</view>
+      </view>
+      <view bindtap="chooseImage" wx:if="{{imageList.length < 4}}" style="width: 150rpx; height: 150rpx; border: 2rpx dashed #ccc; background: #fafafa; border-radius: 12rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #999;">
+        <text style="font-size: 60rpx; line-height: 1;">+</text>
+        <text style="font-size: 24rpx; margin-top: 8rpx;">添加照片</text>
+      </view>
+    </view>
+    <view bindtap="callAiDiagnosis" style="margin-top: 30rpx; background: #f0f7ff; border-radius: 12rpx; padding: 24rpx; display: flex; align-items: center; justify-content: center; border: 1rpx solid #bae7ff;">
+      <text style="font-size: 30rpx; color: #1890ff; font-weight: bold;">✨ AI 智能识别隐患</text>
+    </view>
+  </view>
+
+  <!-- 基本信息 (等级 + 分类) -->
+  <view style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 24rpx;">
+    <view style="display: flex; align-items: center; margin-bottom: 30rpx;">
+      <view style="font-weight: bold; font-size: 32rpx; width: 140rpx;">等级 <text style="color: #ff4d4f;">*</text></view>
+      <view style="display: flex; gap: 12rpx; flex: 1;">
+        <view wx:for="{{['提示', '一般', '重大']}}" wx:key="*this" bindtap="selectLevel" data-value="{{item}}" style="flex: 1; text-align: center; border-radius: 8rpx; font-size: 28rpx; height: 60rpx; line-height: 58rpx; background: {{level === item ? (item === '重大' ? '#fff1f0' : (item === '一般' ? '#fffbe6' : '#f5f5f5')) : '#fff'}}; color: {{level === item ? (item === '重大' ? '#ff4d4f' : (item === '一般' ? '#faad14' : '#333')) : '#666'}}; border: 2rpx solid {{level === item ? (item === '重大' ? '#ffa39e' : (item === '一般' ? '#ffe58f' : '#d9d9d9')) : '#eee'}};">{{item}}</view>
+      </view>
+    </view>
+    
+    <!-- 分类 -->
+    <view style="display: flex; align-items: flex-start;">
+      <view style="font-weight: bold; font-size: 32rpx; width: 140rpx; margin-top: 10rpx;">分类 <text style="color: #ff4d4f;">*</text></view>
+      <view style="display: flex; gap: 12rpx; flex-wrap: wrap; flex: 1;">
+        <view wx:for="{{categories}}" wx:key="*this" bindtap="selectCategory" data-value="{{item}}" style="text-align: center; border-radius: 8rpx; width: 90rpx; font-size: 28rpx; height: 60rpx; line-height: 58rpx; background: {{category === item ? '#e6f7ff' : '#f5f5f5'}}; color: {{category === item ? '#1890ff' : '#333'}}; border: 2rpx solid {{category === item ? '#91d5ff' : '#eee'}};">{{item}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 【企业版专用：指派部门】 增加权限锁：仅管理员可见 -->
+  <view wx:if="{{currentUserRole === 'admin' && multiArray[0].length > 1 && multiArray[0][0] !== '暂无部门'}}" style="background: #fff; border-radius: 16rpx; padding: 0 30rpx; margin-bottom: 24rpx;">
+    <view style="display: flex; justify-content: space-between; align-items: center; padding: 30rpx 0;">
+      <view style="font-weight: bold; font-size: 32rpx;">指派部门责任人</view>
+      <picker mode="multiSelector" bindchange="bindMultiPickerChange" bindcolumnchange="bindMultiPickerColumnChange" value="{{multiIndex}}" range="{{multiArray}}">
+        <view style="color: {{multiIndex[0] > 0 ? '#1890ff' : '#999'}}; font-size: 30rpx;">
+          {{multiIndex[0] > 0 ? multiArray[0][multiIndex[0]] + ' - ' + multiArray[1][multiIndex[1]] : '暂不指派 >'}}
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- 描述 -->
+  <view style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 24rpx;">
+    <view style="font-weight: bold; margin-bottom: 24rpx; font-size: 32rpx;">隐患描述</view>
+    <textarea value="{{description}}" bindinput="inputDesc" placeholder="请输入隐患详情..." style="width: 100%; height: 160rpx; background: #f9f9f9; padding: 20rpx; box-sizing: border-box; border-radius: 12rpx; font-size: 28rpx;"></textarea>
+  </view>
+  
+  <!-- 【核心恢复：底部预览按钮和提交按钮组合】 -->
+  <view style="position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; padding: 20rpx 30rpx; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom, 20rpx); display: flex; gap: 20rpx; z-index: 99; box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.04);">
+    <view bindtap="generateCardOnly" style="flex: 1; text-align: center; background: #f0f5ff; color: #2F80ED; border-radius: 12rpx; padding: 24rpx 0; font-weight: bold; border: 1rpx solid #d6e4ff;">预览草稿</view>
+    <view bindtap="submitAndGenerate" style="flex: 2; text-align: center; background: #2F80ED; color: #fff; border-radius: 12rpx; padding: 24rpx 0; font-weight: bold;">✅ 上报并出单</view>
+  </view>
+</view>
+
+<!-- ================= 模块 2：我的台账 ================= -->
+<view wx:if="{{activeTab === 'history'}}">
+  <view wx:for="{{historyList}}" wx:key="_id" style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 24rpx; position: relative;">
+    
+    <!-- 状态角标 -->
+    <view style="position: absolute; top: 0; right: 0; background: {{item.status === '已整改' ? '#f6ffed' : (item.status === '整改中' ? '#e6f7ff' : '#fff1f0')}}; color: {{item.status === '已整改' ? '#52c41a' : (item.status === '整改中' ? '#1890ff' : '#ff4d4f')}}; padding: 8rpx 20rpx; border-radius: 0 16rpx 0 16rpx; font-size: 24rpx; font-weight: bold;">{{item.status || '待整改'}}</view>
+
+    <view style="font-size: 26rpx; color: #999; margin-bottom: 10rpx;">上报时间：{{item.displayTime}}</view>
+    <view style="font-size: 32rpx; font-weight: bold; margin-bottom: 10rpx;">【{{item.category}}】类 - {{item.level}}隐患</view>
+    <view style="font-size: 28rpx; color: #666; margin-bottom: 16rpx;">{{item.description}}</view>
+    
+    <!-- 派单责任人显示 -->
+    <view wx:if="{{item.assignee_name}}" style="font-size: 26rpx; color: #1890ff; margin-bottom: 20rpx; background: #f0f7ff; padding: 10rpx; border-radius: 8rpx; display: inline-block;">
+      👨‍🔧 责任人：{{item.assignee_name}}
+    </view>
+
+    <!-- 操作按钮区域 -->
+    <view style="display: flex; gap: 20rpx; border-top: 1rpx dashed #eee; padding-top: 24rpx;">
+      <view bindtap="regenerateCardHistory" data-item="{{item}}" style="flex: 1; text-align: center; background: #f0f5ff; color: #2F80ED; border-radius: 8rpx; padding: 16rpx 0; font-size: 28rpx; font-weight: bold;">📥 查收整改单</view>
+      <view bindtap="markResolved" data-id="{{item._id}}" wx:if="{{item.status !== '已整改'}}" style="flex: 1; text-align: center; background: #f6ffed; color: #52c41a; border-radius: 8rpx; padding: 16rpx 0; font-size: 28rpx; font-weight: bold;">✅ 标记已完成</view>
+    </view>
+  </view>
+  
+  <view wx:if="{{historyList.length === 0}}" style="text-align: center; color: #999; padding: 100rpx 0;">暂无记录</view>
+</view>
+</view>
+
+<!-- 隐藏画板 (用于生成海报) -->
+<canvas canvas-id="shareCanvas" style="width: 375px; height: 850px; position: fixed; left: -9999px; top: 0;"></canvas>

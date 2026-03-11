@@ -1,0 +1,96 @@
+<!-- pages/enterprise/home.wxml -->
+<view style="min-height: 100vh; background: #f4f5f7; padding: 20rpx; font-family: sans-serif;">
+
+<!-- 企业信息头部 -->
+<view style="background: linear-gradient(135deg, #1890ff, #0050b3); border-radius: 16rpx; padding: 40rpx 30rpx; color: #fff; margin-bottom: 24rpx; box-shadow: 0 4rpx 12rpx rgba(24,144,255,0.3);">
+  <view style="font-size: 36rpx; font-weight: bold; margin-bottom: 10rpx;">{{sysCompanyName}}</view>
+  <view style="font-size: 26rpx; opacity: 0.9;">欢迎您，{{userName}} ({{role === 'admin' ? '管理员' : '员工'}})</view>
+</view>
+
+<!-- 智能防坑：调试信息面板 (如果名字为空则显示) -->
+<view wx:if="{{!userName && sysCompanyName !== '加载中...'}}" style="background: #fffbe6; border: 1rpx solid #ffe58f; padding: 30rpx; margin-bottom: 24rpx; border-radius: 16rpx; box-shadow: 0 4rpx 10rpx rgba(0,0,0,0.05);">
+  <view style="color: #d46b08; font-weight: bold; margin-bottom: 10rpx; font-size: 30rpx;">⚠️ 开发者调试诊断工具</view>
+  <view style="font-size: 26rpx; color: #666; line-height: 1.6;">
+    <text>系统查到了您的账号，但读取到的名字是空的！\n</text>
+    <text>系统读取到的 role 是：【{{role || '空'}}】\n</text>
+    <text>系统读取到的 company_id 是：【{{companyId || '空'}}】\n</text>
+    <text style="color: red; font-weight: bold; display: block; margin-top: 10rpx;">🚨 破案了：</text>
+    <text>您的 sys_users 表里一定有“多条”数据（比如之前建的空数据或普通员工），系统恰好抓取到了错误的那一条！\n</text>
+    <text style="color: #2F80ED; font-weight: bold; display: block; margin-top: 10rpx;">👉 解决办法：</text>
+    <text>去云开发控制台 -> sys_users 表 -> 把除了您截图里那条完美的“李厂长”数据之外的【所有其他数据全部删除】！只留一条即可恢复正常。</text>
+  </view>
+</view>
+
+<!-- 数据概览面板 (仅管理员可见) -->
+<view wx:if="{{role === 'admin'}}" style="display: flex; gap: 20rpx; margin-bottom: 24rpx;">
+  <view style="flex: 1; background: #fff; border-radius: 16rpx; padding: 30rpx; text-align: center;">
+    <view style="font-size: 24rpx; color: #666; margin-bottom: 10rpx;">全厂隐患总数</view>
+    <view style="font-size: 48rpx; font-weight: bold; color: #333;">{{totalRecords}}</view>
+  </view>
+  <view style="flex: 1; background: #fff; border-radius: 16rpx; padding: 30rpx; text-align: center;">
+    <view style="font-size: 24rpx; color: #666; margin-bottom: 10rpx;">待整改/待复核</view>
+    <view style="font-size: 48rpx; font-weight: bold; color: #ff4d4f;">{{pendingRecords}}</view>
+  </view>
+</view>
+
+<!-- 【新增：邀请员工按钮】(仅管理员可见) -->
+<view wx:if="{{role === 'admin'}}" style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 24rpx; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4rpx 10rpx rgba(0,0,0,0.02);">
+  <view>
+    <view style="font-size: 30rpx; font-weight: bold; color: #333;">邀请员工加入</view>
+    <view style="font-size: 24rpx; color: #999; margin-top: 8rpx;">员工点击分享卡片即可自动绑定本企业</view>
+  </view>
+  <!-- open-type="share" 是微信原生的分享触发器 -->
+  <button open-type="share" style="margin: 0; background: #e6f7ff; color: #1890ff; font-size: 26rpx; padding: 16rpx 32rpx; border-radius: 40rpx; font-weight: bold; border: 1rpx solid #91d5ff;">转发邀请</button>
+</view>
+
+<!-- 企业全景台账列表 -->
+<view style="font-size: 32rpx; font-weight: bold; margin: 30rpx 0 20rpx 10rpx;">全厂实时台账</view>
+
+<view wx:for="{{enterpriseRecords}}" wx:key="_id" style="background: #fff; border-radius: 16rpx; padding: 30rpx; margin-bottom: 20rpx; position: relative;">
+  <view style="position: absolute; top: 0; right: 0; background: {{item.status === '已整改' ? '#f6ffed' : '#fff1f0'}}; color: {{item.status === '已整改' ? '#52c41a' : '#ff4d4f'}}; padding: 8rpx 20rpx; border-radius: 0 16rpx 0 16rpx; font-size: 24rpx; font-weight: bold;">{{item.status || '待整改'}}</view>
+  
+  <view style="font-size: 24rpx; color: #999; margin-bottom: 10rpx;">
+    提报人：<text style="color: #2F80ED; font-weight: bold;">{{item.reporter_name}}</text> | {{item.displayTime}}
+  </view>
+  
+  <!-- 展示当前被指派的负责人 -->
+  <view wx:if="{{item.assignee_name}}" style="font-size: 24rpx; color: #ff4d4f; margin-bottom: 10rpx; background: #fff1f0; display: inline-block; padding: 4rpx 12rpx; border-radius: 6rpx;">
+    当前整改负责人：{{item.assignee_name}}
+  </view>
+
+  <view style="font-size: 30rpx; font-weight: bold; margin-bottom: 10rpx;">【{{item.category}}】类 - {{item.level}}隐患</view>
+  <view style="font-size: 28rpx; color: #666; margin-bottom: 20rpx;">{{item.description}}</view>
+  
+  <!-- 企业版专属操作按钮：派单/复核 -->
+  <view wx:if="{{role === 'admin' && item.status !== '已整改'}}" style="border-top: 1rpx dashed #eee; padding-top: 20rpx; display: flex; justify-content: flex-end;">
+    <view bindtap="openAssignModal" data-id="{{item._id}}" style="background: #e6f7ff; color: #1890ff; padding: 10rpx 24rpx; border-radius: 8rpx; font-size: 26rpx; font-weight: bold;">指派整改人</view>
+  </view>
+</view>
+
+<!-- 优化后的空状态提示 -->
+<view wx:if="{{enterpriseRecords.length === 0}}" style="text-align: center; color: #999; padding: 100rpx 20rpx;">
+  <view style="font-size: 80rpx; margin-bottom: 20rpx;">📭</view>
+  <view style="font-size: 32rpx; font-weight: bold; color: #333; margin-bottom: 10rpx;">企业台账暂无数据</view>
+  <view style="font-size: 26rpx; margin-bottom: 10rpx;">系统为您盖上的企业ID是：<text style="color: #2F80ED; font-weight: bold;">{{companyId || '未绑定'}}</text></view>
+  <view style="font-size: 26rpx; color: #ff4d4f;">(列表为空是因为您旧数据没打企业标签，请回到【拍隐患】重新上报一条新数据！)</view>
+</view>
+
+</view>
+
+<!-- 派单弹窗 -->
+<view wx:if="{{showAssignModal}}" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: flex; justify-content: center; align-items: center;">
+<view style="background: #fff; width: 80%; border-radius: 16rpx; padding: 30rpx; max-height: 80vh; display: flex; flex-direction: column;">
+  <view style="font-size: 32rpx; font-weight: bold; text-align: center; margin-bottom: 20rpx;">请选择整改负责人</view>
+  
+  <!-- 员工列表滚动区 -->
+  <scroll-view scroll-y style="flex: 1; max-height: 50vh; margin-bottom: 20rpx;">
+    <view wx:for="{{employeeList}}" wx:key="_openid" bindtap="confirmAssign" data-emp="{{item}}" style="padding: 24rpx; border-bottom: 1rpx solid #eee; display: flex; justify-content: space-between; align-items: center;">
+      <text style="font-size: 30rpx; font-weight: bold; color: #333;">{{item.name}}</text>
+      <text style="font-size: 24rpx; color: #1890ff; background: #e6f7ff; padding: 6rpx 16rpx; border-radius: 8rpx;">指派给他</text>
+    </view>
+    <view wx:if="{{employeeList.length === 0}}" style="text-align: center; color: #999; padding: 40rpx 0;">暂无可选员工，请先在名册中添加 role 为 employee 的账号</view>
+  </scroll-view>
+
+  <view bindtap="closeAssignModal" style="background: #f5f5f5; color: #666; text-align: center; padding: 24rpx; border-radius: 8rpx; font-size: 30rpx; font-weight: bold;">取消</view>
+</view>
+</view>
